@@ -561,7 +561,7 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 12px;
-    margin: 23px 0;
+    margin: 18px 0;
   }
   .gh-introduction h3 {
     font-size: 30px;
@@ -571,7 +571,9 @@
   }
   .gh-stat-strip {
     grid-template-columns: repeat(3, 1fr);
-    gap: 18px 0;
+    gap: 14px 0;
+    padding: 14px 0;
+    margin-bottom: 16px;
   }
   .gh-stat-featured {
     grid-column: 1/-1;
@@ -594,7 +596,7 @@
   }
   .gh-calendar-week,
   .gh-weekday-labels {
-    grid-template-rows: repeat(7, 16px);
+    grid-template-rows: repeat(7, 14px);
     gap: 3px;
   }
   .gh-calendar-grid {
