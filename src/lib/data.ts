@@ -521,6 +521,53 @@ export const projects: Project[] = [
     ],
     links: [],
   },
+  {
+    id: "anda",
+    index: "12",
+    title: "Proyekto: Anda",
+    // From the repo's README, DESIGN.md, plan, architecture and
+    // docs/VERIFICATION.md. The repo has no commits, remote or deployment,
+    // so no links. The listings, fares and photos in the app are sample
+    // content, and the copy says so rather than presenting it as a guide.
+    blurb:
+      "A travel guide prototype for Zamboanga del Norte that surfaces locally known places and breaks town-to-town commutes into ordered legs with fare and time estimates, instead of only what is registered on Google Maps.",
+    tags: ["React Native", "Expo", "TypeScript"],
+    stack: [
+      "React Native with Expo SDK 57 and Expo Router",
+      "TypeScript",
+      "TanStack Query with a persisted cache",
+      "Zustand for on-device bookmarks, notes and profile",
+      "Supabase (Postgres migrations and read adapters)",
+      "Reanimated",
+      "Playwright and Node test runner",
+    ],
+    kind: "mobile",
+    ref: "REF: JVC-2026-12",
+    year: "2026",
+    figCaption:
+      "FIG 12.1: Proyekto: Anda — the Explore, Commute and Community tabs running on the bundled sample data.",
+    challenge:
+      "Google Maps and similar platforms surface what is registered, not what is good. Homestays, eateries, viewpoints and the jeepney, habal-habal and van connections between Zamboanga del Norte's towns mostly live in locals' heads and scattered Facebook groups, and no existing app covers the province with local curation or commute routing.",
+    solution:
+      "A five-tab Expo app: Explore browses places by town, category and search; Commute picks an origin and destination and lists routes as ordered legs with fare and time estimates; Saved keeps places and routes in one collection; Community holds private notes per town; Profile keeps a local name and home town. Screens read through hooks and repository interfaces, so the bundled sample data and a Supabase backend are swappable with one environment variable. The Soft / System design pairs ivory relief surfaces and cobalt actions with Baybayin branding generated from Noto Sans Tagalog outlines.",
+    result:
+      "TypeScript and ESLint pass, along with seven Node regression tests and seven Playwright tests against the production web export. Accounts, public posting, moderation and a live Supabase backend are not built yet, and native Android and iOS behaviour still needs testing on physical devices.",
+    gallery: [
+      {
+        src: "/projects/anda-explore-commute-community.webp",
+        alt: "Three Anda phone screens on an ivory background: Explore with a Dipolog City town picker, a search field and a dark 'Take the scenic way through Dipolog' card; Commute with starting point and destination pickers and a sample Dipolog City to Dapitan City route at ₱45–60 and 45 minutes; and Community with a private field notes notice and a Make a note form set to Question.",
+      },
+      {
+        src: "/projects/anda-explore-desktop.webp",
+        alt: "Anda's Explore tab in a wide desktop browser: the heading 'Good days start with a little Anda.', a full-width search field, a coastal photo card labelled 'Illustrative photography', a row of six category tiles from Food & eats to Hidden gems, and a floating five-tab navigation bar.",
+      },
+      {
+        src: "/projects/anda-saved-profile.webp",
+        alt: "Two Anda phone screens: Saved showing All, Places and Routes filters at zero with a 'A trip starts with one good find.' empty state and a Find your first place button; and Profile showing zero places, routes and notes, a name field with a Save name button, and a starting-point town picker.",
+      },
+    ],
+    links: [],
+  },
 ];
 
 export type SkillGroup = {
