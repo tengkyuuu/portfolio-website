@@ -3,7 +3,7 @@ import { DEFAULT_CONTENT } from "./content";
 import { migratePortfolioContent } from "./content-migration";
 import legacy from "./legacy-branding.json";
 import { locateQuote, selectionMarks } from "./highlights";
-import { fitScale, pageOffset, pagePlacement } from "./pagination";
+import { breakable, fitScale, pageOffset, pagePlacement, sheetHeight } from "./pagination";
 import { publicResumeContent } from "./public-resume";
 
 describe("content upgrade", () => {
@@ -50,6 +50,26 @@ describe("page boundaries", () => {
   });
   it("leaves content at full size when no acceptable scale fits one sheet", () => {
     expect(fitScale((scale) => 1500 * scale <= 1000, 0.8)).toBe(1);
+  });
+  it("keeps A4 sheets on desktop and gives phone sheets room for more than one card", () => {
+    expect(sheetHeight(794)).toBe(1123);
+    expect(sheetHeight(600)).toBe(Math.round(600 * 1123 / 794));
+    // A 390px phone gets a 366px sheet; at A4 it held ~440px of content,
+    // one skill card or Challenge block, and ended most sheets half empty.
+    expect(sheetHeight(366) - 23 - 54).toBeGreaterThan(2 * 295);
+  });
+  it("breaks plain text blocks across sheets but keeps boxed blocks whole", () => {
+    const make = (html: string) => {
+      const host = document.createElement("div");
+      host.innerHTML = html;
+      document.body.append(host);
+      return host.firstElementChild as HTMLElement;
+    };
+    expect(breakable(make("<div><h3>Challenge</h3><p>Text</p></div>"))).toBe(true);
+    expect(breakable(make('<div style="border: 1px solid"><h3>Quick facts</h3><p>Text</p></div>'))).toBe(false);
+    expect(breakable(make('<div style="background-color: red"><p>A</p><p>B</p></div>'))).toBe(false);
+    expect(breakable(make("<a href='#'><h3>Card</h3><p>Text</p></a>"))).toBe(false);
+    expect(breakable(make("<div><p>Only child</p></div>"))).toBe(false);
   });
   it("places sheets left to right, then onto the next row", () => {
     // Three to a row; sheets are 794 wide and 1123 tall with a 28px gap.

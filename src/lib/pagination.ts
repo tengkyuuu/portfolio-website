@@ -1,3 +1,14 @@
+/** Sheets narrower than this are phone sheets. */
+export const PHONE_SHEET = 600;
+
+/** Sheet height for a sheet `width` wide. A4 proportions where text is set
+ * at desktop size; on a phone the text stays readable size, so an A4 sheet
+ * holds a single card or paragraph group and most sheets end half empty.
+ * Phone sheets take a phone's proportions instead. */
+export function sheetHeight(width: number) {
+  return Math.round(width * (width < PHONE_SHEET ? 2.1 : 1123 / 794));
+}
+
 /** Pure geometry, shared by layout and regression checks. */
 export function pagePlacement(top: number, height: number, pageHeight: number, gap: number, inset: number, bottom: number) {
   const stride = pageHeight + gap;
@@ -52,6 +63,23 @@ export function fitToPage(root: HTMLElement, target: HTMLElement, pageHeight: nu
   return scale;
 }
 
+/** Blocks that flow at their children's boundaries rather than move whole. */
+const SEQUENTIAL = "ol, ul, nav.project-contents, .blog-prose, .about-summary, .github-panel, .project-detail-anchor, section";
+
+/** Whether a block can break across sheets without visibly changing: a
+ * long paragraph, or a plain block (no box of its own) of several blocks. */
+export function breakable(el: HTMLElement) {
+  if (el.querySelector(":scope > [data-flow-fragment]")) return el.getBoundingClientRect().height > 90;
+  if (el.children.length < 2 || el.matches("a, button, figure, li, summary, details, form, fieldset, label, table, img, svg, video, iframe, pre")) return false;
+  const s = getComputedStyle(el);
+  // A single-column grid stacks like block flow; paginateFlow unwraps it.
+  const stacked = s.display === "block" || (s.display === "grid" && s.gridTemplateColumns.trim().split(/\s+/).length === 1);
+  const none = (value: string) => !value || value === "none";
+  return stacked && none(s.backgroundImage) && none(s.boxShadow)
+    && (!s.backgroundColor || s.backgroundColor === "transparent" || /^rgba\(.*,\s*0\)$/.test(s.backgroundColor))
+    && [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].every((w) => !parseFloat(w));
+}
+
 /** Paginates a single mounted content tree by spacing semantic blocks over
  * fixed paper backdrops. No clones, portals between pages, or hidden copies. */
 export function paginateFlow(root: HTMLElement, pageHeight: number, gap: number, inset: number, bottom: number): number {
@@ -67,6 +95,10 @@ export function paginateFlow(root: HTMLElement, pageHeight: number, gap: number,
     const r = el.getBoundingClientRect();
     return { top: (r.top - origin) / scale, height: r.height / scale };
   };
+  const visible = (el: Element | null): HTMLElement | null => {
+    while (el && (!(el instanceof HTMLElement) || getComputedStyle(el).display === "none" || el.getBoundingClientRect().height < 0.5)) el = el.nextElementSibling;
+    return el;
+  };
   const visit = (el: HTMLElement) => {
     const style = getComputedStyle(el);
     if (style.display === "none" || style.position === "absolute" || style.position === "fixed" || el.matches(".sr-only, dialog, script, style")) return;
@@ -74,14 +106,24 @@ export function paginateFlow(root: HTMLElement, pageHeight: number, gap: number,
     if (height < 0.5) return;
     const closed = el.closest("details:not([open])");
     if (closed && el !== closed && !el.closest("summary")) return;
-    // Keep headings with the first lines of the following content.
-    const following = el.nextElementSibling as HTMLElement | null;
-    const keep = /^H[1-6]$/.test(el.tagName) && following ? Math.min(65, rect(following).height) : 0;
+    // Keep headings with what follows: the whole of a block that will move
+    // as one, or the first lines of one that can break.
+    const heading = /^H[1-6]$/.test(el.tagName) || (height <= 120 && !el.matches(SEQUENTIAL) && Boolean(el.querySelector(":scope > :is(h1, h2, h3, h4, h5, h6), :scope > * > :is(h1, h2, h3, h4, h5, h6)")));
+    const following = heading ? visible(el.nextElementSibling) : null;
+    // A container that will flow at its children leads with its first child.
+    let lead = following;
+    while (lead && lead.children.length && !lead.querySelector(":scope > [data-flow-fragment]") && (lead.matches(SEQUENTIAL) || rect(lead).height > available - height || breakable(lead))) lead = visible(lead.firstElementChild);
+    const next = lead && lead.getBoundingClientRect().bottom > 0 ? rect(lead).top + rect(lead).height - top - height : 0;
+    const keep = lead && next > 0 ? (next <= available - height && !breakable(lead) && !lead.matches(SEQUENTIAL) ? next : Math.min(65, next)) : 0;
     const shift = pagePlacement(top, height + keep, pageHeight, gap, inset, bottom);
-    const sequential = el.matches("ol, ul, nav.project-contents, .blog-prose, .about-summary, .github-panel, .project-detail-anchor, section");
+    // Moving a whole block strands the space above it. Plain text can break
+    // where a sheet ends instead, as it does in Word; a card or figure can't.
+    const loose = shift > 0 && shift - inset - gap - bottom > Math.max(96, available * 0.18);
+    const sequential = el.matches(SEQUENTIAL);
     const fragments = Boolean(el.querySelector(":scope > [data-flow-fragment]"));
-    const fragmentParagraph = fragments && shift > 0 && height > available / 3;
-    if (height + keep <= available && !(sequential && shift > 0) && !fragmentParagraph) {
+    const fragmentParagraph = fragments && shift > 0 && (height > available / 3 || (loose && height > 90));
+    const looseBlock = loose && !heading && !fragments && breakable(el);
+    if (height + keep <= available && !(sequential && shift > 0) && !fragmentParagraph && !looseBlock) {
       // A placed block sits wholly on one sheet, so it can move with that sheet.
       el.dataset.flowLeaf = "";
       if (shift > 0) {

@@ -1767,6 +1767,11 @@ textarea {
     z-index: 45;
     background: #101d3540;
   }
+  /* The chrome is its own stacking context, so a ribbon menu rises above
+     the open outline drawer only if the chrome does while the menu is open. */
+  .office-chrome:has(.office-menu) {
+    z-index: 47;
+  }
   .office-tabs > button {
     padding: 0 12px;
   }

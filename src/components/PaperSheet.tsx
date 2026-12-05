@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { fitToPage, paginateFlow, spreadFlow } from "../lib/pagination";
+import { fitToPage, paginateFlow, PHONE_SHEET, sheetHeight, spreadFlow } from "../lib/pagination";
 
 /** Smallest scale "shrink to one page" will use before giving up and letting
  * the content continue on a second sheet. */
@@ -35,15 +35,16 @@ export function PaperSheet({ pageNumber, children }: { pageNumber: number; child
         const track = tracks.find((n) => n > 0);
         const width = Math.floor(track ?? wrapper.offsetWidth);
         const fitting = track ? tracks.length : 1;
-        const height = Math.round(width * 1123 / 794);
+        const phone = width < PHONE_SHEET;
+        const height = sheetHeight(width);
         const gap = 28;
-        const inset = width < 600 ? 23 : 37;
-        const bottom = width < 600 ? 54 : 64;
+        const inset = phone ? 23 : 37;
+        const bottom = phone ? 54 : 64;
         wrapper.style.setProperty("--sheet-height", `${height}px`);
         wrapper.style.setProperty("--sheet-gap", `${gap}px`);
         if (track) wrapper.style.setProperty("--sheet-width", `${width}px`);
         const target = flow.querySelector<HTMLElement>("[data-fit-page]");
-        if (target) fitToPage(flow, target, height, bottom, width < 600 ? 1 : FIT_MIN);
+        if (target) fitToPage(flow, target, height, bottom, phone ? 1 : FIT_MIN);
         const count = paginateFlow(flow, height, gap, inset, bottom);
         const columns = Math.min(count, fitting);
         spreadFlow(flow, height, gap, columns, width + gap);
