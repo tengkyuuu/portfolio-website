@@ -1,6 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+// Before index.css: the font faces and icon class cascade as the Google
+// stylesheet they replace did, ahead of the app's own rules.
+import "./fonts.css";
 import "./index.css";
 import "./workspace.css";
 import "./improvements.css";

@@ -149,6 +149,9 @@ function forRoute(source, route, { title, description }) {
       (_m, head, tail) => `${head}${attr(value)}${tail}`
     );
   let doc = source.replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>`);
+  // The cover portrait preload (vite.config.ts) is for the home page.
+  // Elsewhere it is a download nothing renders. Font preloads stay.
+  doc = doc.replace(/\s*<link rel="preload" as="image"[^>]*>/, "");
   doc = setMeta(doc, "name", "description", description);
   doc = setMeta(doc, "property", "og:title", title);
   doc = setMeta(doc, "property", "og:description", description);

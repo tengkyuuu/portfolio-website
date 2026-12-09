@@ -27,6 +27,53 @@ function releaseBuild(): Plugin {
   };
 }
 
+/** Preload what the first paint needs but the browser finds late. Each of
+ *  these is a hashed import, so it is only discovered once the bundle has
+ *  downloaded and run (the portrait) or the CSS has been parsed and text
+ *  laid out (the fonts).
+ *  - The cover portrait is the home page's Largest Contentful Paint image;
+ *    Lighthouse put three quarters of the LCP time in its discovery.
+ *  - The latin Inter and Source Serif 4 faces set all body text.
+ *  Material Symbols is not preloaded: at 470 KB it would compete with the
+ *  portrait, and its icons are decoration that may arrive a beat later. */
+const PRELOADS: { name: string; as: "image" | "font"; type: string; priority?: "high" }[] = [
+  { name: "portrait.webp", as: "image", type: "image/webp", priority: "high" },
+  { name: "inter-normal-latin.woff2", as: "font", type: "font/woff2" },
+  { name: "source-serif-4-normal-latin.woff2", as: "font", type: "font/woff2" },
+];
+function preloadCritical(): Plugin {
+  return {
+    name: "preload-critical",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, ctx) {
+        const assets = Object.values(ctx.bundle ?? {});
+        return PRELOADS.map(({ name, as, type, priority }) => {
+          const asset = assets.find(
+            (file) => file.type === "asset" && (file.names?.includes(name) || file.name === name)
+          );
+          if (!asset) throw new Error(`preload-critical: ${name} is not in the bundle`);
+          return {
+            tag: "link",
+            attrs: {
+              rel: "preload",
+              as,
+              type,
+              href: `/${asset.fileName}`,
+              // Fonts are always fetched in CORS mode; a preload without
+              // crossorigin is a separate request the font never uses.
+              ...(as === "font" ? { crossorigin: "" } : {}),
+              ...(priority ? { fetchpriority: priority } : {}),
+            },
+            injectTo: "head" as const,
+          };
+        });
+      },
+    },
+  };
+}
+
 /** Mount the content API into the dev server so `npm run dev` serves
  *  /api/* on the same port — no separate backend process needed. */
 function contentApi(): Plugin {
@@ -57,6 +104,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     releaseBuild(),
+    preloadCritical(),
     contentApi(),
     // After contentApi, so a route with a local mirror keeps it; only what
     // app.mjs falls through on reaches the real handler. /api/github has no

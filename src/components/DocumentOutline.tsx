@@ -3,6 +3,7 @@ import { ArrowUpRight, FileText, PanelLeftClose, Search } from "lucide-react";
 import { visibleTabs, type TabId } from "./Nav";
 import { useI18n } from "../lib/i18n";
 import { useLocalizedContent } from "../lib/localized-content";
+import portrait from "../assets/portrait.webp";
 
 const descriptions: Record<TabId, string> = {
   top: "A little introduction",
@@ -94,7 +95,7 @@ export function DocumentOutline({
       </div>
       <div className="outline-bottom">
         <div className="outline-person">
-          <img src="/no-shades.jpg" alt="" />
+          <img src={portrait} alt="" />
           <div>
             <strong>{hero.name.split(" ").slice(0, 2).join(" ")}</strong>
             <span>{hero.location}</span>

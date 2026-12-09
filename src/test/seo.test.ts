@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -270,7 +270,11 @@ describe("service worker shell", () => {
 describe("build-time stamping (scripts/apply-seo.mjs)", () => {
   const ORIGIN = "https://example.test";
   const dist = mkdtempSync(path.join(tmpdir(), "seo-dist-"));
-  copyFileSync(path.join(ROOT, "index.html"), path.join(dist, "index.html"));
+  // vite.config.ts injects the portrait preload during the build, before
+  // apply-seo runs, so the scratch copy gets one the same way.
+  const PRELOAD = '<link rel="preload" as="image" type="image/webp" href="/assets/portrait-x.webp" fetchpriority="high">';
+  writeFileSync(path.join(dist, "index.html"), html.replace("</head>", `  ${PRELOAD}
+  </head>`));
   execFileSync(process.execPath, [path.join(ROOT, "scripts", "apply-seo.mjs")], {
     env: { ...process.env, SEO_DIST: dist, SITE_URL: ORIGIN },
     stdio: "pipe",
@@ -316,6 +320,13 @@ describe("build-time stamping (scripts/apply-seo.mjs)", () => {
   it("keeps the credits title inside what Google will show", () => {
     const title = /<title>([^<]*)<\/title>/.exec(read("credits/index.html"))?.[1] ?? "";
     expect(title.length).toBeLessThanOrEqual(62);
+  });
+
+  it("preloads the cover portrait on the home page only", () => {
+    // /credits shows no portrait. Preloading it there spends bandwidth on
+    // an image nothing paints, and Chrome warns about the unused preload.
+    expect(read("index.html")).toContain(PRELOAD);
+    expect(read("credits/index.html")).not.toContain('rel="preload" as="image"');
   });
 
   it("cleans up", () => {

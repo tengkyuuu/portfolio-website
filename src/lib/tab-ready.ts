@@ -2,17 +2,22 @@ import { useEffect, useState } from "react";
 import type { TabId } from "../components/Nav";
 import { getContent } from "./content";
 import { publicDesigns } from "./gallery";
+import portrait from "../assets/portrait.webp";
 
 /**
  * Assets to warm before revealing a tab, with a bounded wait:
- * - global fonts (Source Serif 4, Inter, Material Symbols) for every tab
+ * - the text fonts (Source Serif 4, Inter) for every tab
  * - per-tab images
  * Slow assets must never prevent the document from becoming usable.
  */
 
 function imageSrcsForTab(tab: TabId): string[] {
   if (tab === "top") {
-    return ["/no-shades.jpg", "/with-shades.png"];
+    // The same hashed file PortraitPhoto renders. Warming the /public
+    // copies here downloaded every portrait twice under two URLs. The
+    // sunglasses image only shows on hover; its <img> loads eagerly once
+    // the cover renders, so the cover need not wait for it.
+    return [portrait];
   }
   if (tab === "work") {
     // First image of each project's figure — the rest of a carousel lazy-loads.
@@ -43,13 +48,23 @@ function preloadImage(src: string): Promise<void> {
   });
 }
 
+/** The faces body text is set in. Not document.fonts.ready: that also
+ *  waits for Material Symbols, the largest file on the page, which put
+ *  the icon font on the critical path of the cover portrait (the home
+ *  page's Largest Contentful Paint). Icons use font-display: block, so
+ *  they stay blank rather than spelling out their names while it loads. */
+export const TEXT_FONTS = ["400 1em Inter", '400 1em "Source Serif 4"'];
+
 let fontsReadyPromise: Promise<void> | null = null;
 function getFontsReady(): Promise<void> {
   if (fontsReadyPromise) return fontsReadyPromise;
   if (typeof document === "undefined" || !document.fonts) {
     fontsReadyPromise = Promise.resolve();
   } else {
-    fontsReadyPromise = document.fonts.ready.then(() => undefined);
+    fontsReadyPromise = Promise.all(TEXT_FONTS.map((font) => document.fonts.load(font))).then(
+      () => undefined,
+      () => undefined,
+    );
   }
   return fontsReadyPromise;
 }
