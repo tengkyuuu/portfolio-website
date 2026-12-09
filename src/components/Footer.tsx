@@ -82,8 +82,23 @@ export function Footer({
       const words = text.trim().split(/\s+/).filter(Boolean).length;
       setWordCount(words);
     };
-    recount();
-    const observer = new MutationObserver(recount);
+    // innerText forces a layout. Counting on every mutation made one forced
+    // reflow per batch while pagination was still moving nodes on load,
+    // which Lighthouse traced as the largest forced reflow on the page.
+    // Coalesce into one count once the browser is idle and layout settled.
+    let idle: number | null = null;
+    let timer: number | null = null;
+    const schedule = () => {
+      if (idle !== null || timer !== null) return;
+      const run = () => {
+        idle = timer = null;
+        recount();
+      };
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: 1000 });
+      else timer = window.setTimeout(run, 200);
+    };
+    schedule();
+    const observer = new MutationObserver(schedule);
     const main = document.getElementById("document-main");
     if (main)
       observer.observe(main, {
@@ -91,10 +106,9 @@ export function Footer({
         subtree: true,
         characterData: true,
       });
-    // Wait a frame in case the new paper just mounted
-    const raf = requestAnimationFrame(recount);
     return () => {
-      cancelAnimationFrame(raf);
+      if (idle !== null) window.cancelIdleCallback(idle);
+      if (timer !== null) window.clearTimeout(timer);
       observer.disconnect();
     };
   }, [currentPage]);
