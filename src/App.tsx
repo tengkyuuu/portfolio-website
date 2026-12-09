@@ -1,5 +1,5 @@
 import { TextHighlights } from "./components/TextHighlights";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { CONTENT_EVENT, syncFromServer } from "./lib/content";
 import { useI18n } from "./lib/i18n";
 import { startContentSync } from "./lib/realtime";
@@ -29,10 +29,14 @@ import { DocumentOutline } from "./components/DocumentOutline";
 import { TabLoader } from "./components/TabLoader";
 import { TabSkeleton } from "./components/TabSkeleton";
 import { useDelayedLoading, useTabReady } from "./lib/tab-ready";
-import { AdminPage } from "./pages/AdminPage";
-import { CreditsPage } from "./pages/CreditsPage";
-import { ResumePage } from "./pages/ResumePage";
-import { StatusPage } from "./pages/StatusPage";
+
+// Separate chunks. These routes were in the one bundle every visitor to
+// the portfolio downloaded and parsed, including the whole admin console,
+// and on a mid-range phone that script work sat in front of first paint.
+const AdminPage = lazy(() => import("./pages/AdminPage").then((m) => ({ default: m.AdminPage })));
+const CreditsPage = lazy(() => import("./pages/CreditsPage").then((m) => ({ default: m.CreditsPage })));
+const ResumePage = lazy(() => import("./pages/ResumePage").then((m) => ({ default: m.ResumePage })));
+const StatusPage = lazy(() => import("./pages/StatusPage").then((m) => ({ default: m.StatusPage })));
 
 /**
  * Word-style theme picker (5 options: Colorful / Dark Gray / Black / White /
@@ -347,22 +351,26 @@ function PortfolioDoc() {
   );
 }
 
+function Route({ children }: { children: ReactNode }) {
+  return <Suspense fallback={null}>{children}</Suspense>;
+}
+
 export default function App() {
   const path = window.location.pathname;
-  if (path === "/admin") return <AdminPage />;
+  if (path === "/admin") return <Route><AdminPage /></Route>;
   // Public on purpose, unlike /resume and /status below: a disclosure
   // page that visitors can't reach without logging in isn't a disclosure.
-  if (path === "/credits") return <CreditsPage />;
+  if (path === "/credits") return <Route><CreditsPage /></Route>;
   if (path === "/resume")
     return (
       <RequireAuth>
-        <ResumePage />
+        <Route><ResumePage /></Route>
       </RequireAuth>
     );
   if (path === "/status")
     return (
       <RequireAuth>
-        <StatusPage />
+        <Route><StatusPage /></Route>
       </RequireAuth>
     );
   return <PortfolioDoc />;
