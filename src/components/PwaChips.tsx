@@ -20,22 +20,25 @@ export function PwaChips() {
     };
   }, []);
 
+  // No empty container. A bottom-anchored box that grows from zero height
+  // moves its top edge, and Chrome scored that as a 0.22 layout shift;
+  // a chip mounted into a fresh container is an insertion, not a shift.
+  if (!installReady || dismissedInstall) return null;
+
   return (
     <div className="no-print fixed bottom-8 left-3 z-40 flex flex-col gap-2 pointer-events-none">
-      {installReady && !dismissedInstall && (
-        <Chip
-          icon="install_desktop"
-          tone="primary"
-          title="Install this document"
-          body="Add Portfolio.docx to your home screen — works offline."
-          actionLabel="Install"
-          onAction={async () => {
-            const outcome = await requestInstall();
-            if (outcome !== "accepted") setDismissedInstall(true);
-          }}
-          onDismiss={() => setDismissedInstall(true)}
-        />
-      )}
+      <Chip
+        icon="install_desktop"
+        tone="primary"
+        title="Install this document"
+        body="Add Portfolio.docx to your home screen — works offline."
+        actionLabel="Install"
+        onAction={async () => {
+          const outcome = await requestInstall();
+          if (outcome !== "accepted") setDismissedInstall(true);
+        }}
+        onDismiss={() => setDismissedInstall(true)}
+      />
     </div>
   );
 }
